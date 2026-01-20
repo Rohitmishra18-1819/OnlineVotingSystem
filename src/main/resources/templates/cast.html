@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <title>Cast Vote</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+    <style>
+        body {
+            font-family: 'Segoe UI';
+            background: linear-gradient(to right,#36d1dc,#5b86e5);
+            display: flex; justify-content: center; align-items: center;
+            min-height: 100vh; margin: 0;
+        }
+        .container {
+            background: #fff; border-radius: 12px; padding: 30px;
+            width: 90%; max-width: 700px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.15);
+        }
+        h2 { color: #5b86e5; text-align: center; margin-bottom: 25px; }
+        table { width: 100%; border-collapse: collapse; margin-bottom: 20px; }
+        th, td { padding: 12px; text-align: center; border: 1px solid #ddd; }
+        th { background: #5b86e5; color: #fff; }
+        tr:nth-child(even){ background: #f2f2f2; }
+        tr:hover{ background: #e0e7ff; }
+        button {
+            background: #36d1dc; color: white; border: none;
+            padding: 8px 15px; border-radius: 8px;
+            cursor: pointer; font-size: 14px; transition: 0.3s;
+        }
+        button:hover { background: #2bb5b9; }
+        button:disabled { background: #ccc; cursor: not-allowed; }
+        p { font-weight: bold; text-align: center; }
+        .success { color: green; }
+        .error { color: red; }
+        #map { height: 300px; margin-bottom: 20px; border-radius: 12px; }
+    </style>
+</head>
+<body>
+<div class="container">
+    <h2>Cast Your Vote</h2>
+
+    <div id="location-box" style="text-align:center; margin-bottom:20px;">
+        <p><strong>Your current location:</strong></p>
+        <p id="coords">Fetching location...</p>
+        <p id="status" style="font-weight:bold;"></p>
+    </div>
+
+    <!-- Map -->
+    <div id="map"></div>
+
+    <table>
+        <tr><th>Candidate</th><th>Party</th><th>Action</th></tr>
+        <tr th:each="c : ${candidates}">
+            <td th:text="${c.candidateName}"></td>
+            <td th:text="${c.party}"></td>
+            <td>
+                <form th:action="@{/vote/cast}" method="post" class="voteForm">
+                    <input type="hidden" name="candidateId" th:value="${c.id}" />
+                    <input type="hidden" name="latitude" />
+                    <input type="hidden" name="longitude" />
+                    <button type="submit" class="voteBtn">Vote</button>
+                </form>
+            </td>
+        </tr>
+    </table>
+
+    <div th:if="${message != null}" th:class="${message.contains('successfully')} ? 'success' : 'error'">
+        <p th:text="${message}"></p>
+    </div>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+    const CENTER = { lat: 10.044815, lon: 76.327541 };  // DCA coordinates
+    const MAX_RADIUS_METERS = 1000; // 1 km radius
+    const voteButtons = document.querySelectorAll(".voteBtn");
+    const coordDisplay = document.getElementById("coords");
+    const statusDisplay = document.getElementById("status");
+    let alreadyVoted = /*[[${voter.voted}]]*/ false;
+
+    // Initialize map
+    const map = L.map('map').setView([CENTER.lat, CENTER.lon], 17);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: 'Map data © OpenStreetMap contributors'
+    }).addTo(map);
+
+    // Voting center marker
+    const centerMarker = L.marker([CENTER.lat, CENTER.lon]).addTo(map)
+        .bindPopup("Voting Center (DCA)").openPopup();
+
+    // Circle showing allowed voting radius
+    const radiusCircle = L.circle([CENTER.lat, CENTER.lon], {
+        color: 'green',
+        fillColor: '#36d1dc',
+        fillOpacity: 0.2,
+        radius: MAX_RADIUS_METERS
+    }).addTo(map);
+
+    // Haversine distance function
+    function distanceInMeters(lat1, lon1, lat2, lon2) {
+        const R = 6371000;
+        const toRad = deg => deg * Math.PI / 180;
+        const dLat = toRad(lat2 - lat1);
+        const dLon = toRad(lon2 - lon1);
+        const a = Math.sin(dLat/2)**2 +
+            Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) *
+            Math.sin(dLon/2)**2;
+        const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+        return R * c;
+    }
+
+    // Get user location
+    navigator.geolocation.getCurrentPosition(success, error, { enableHighAccuracy: true });
+
+    function success(pos) {
+        const lat = pos.coords.latitude;
+        const lon = pos.coords.longitude;
+        coordDisplay.textContent = `Latitude: ${lat.toFixed(5)}, Longitude: ${lon.toFixed(5)}`;
+
+        // Fill hidden fields
+        document.querySelectorAll("input[name='latitude']").forEach(i => i.value = lat);
+        document.querySelectorAll("input[name='longitude']").forEach(i => i.value = lon);
+
+        const distance = distanceInMeters(lat, lon, CENTER.lat, CENTER.lon);
+        const within = distance <= MAX_RADIUS_METERS;
+
+        voteButtons.forEach(btn => {
+            if (alreadyVoted) {
+                btn.disabled = true;
+                statusDisplay.textContent = "✅ You have already voted!";
+            } else if (!within) {
+                btn.disabled = true;
+                statusDisplay.textContent = `❌ You are ${distance.toFixed(1)} m away. Voting allowed only within 1 km.`;
+            } else {
+                btn.disabled = false;
+                statusDisplay.textContent = `✅ You are within ${distance.toFixed(1)} m — you can vote.`;
+            }
+        });
+
+        // Add user location marker
+        L.marker([lat, lon]).addTo(map)
+            .bindPopup("You are here").openPopup();
+        map.panTo([lat, lon]);
+    }
+
+    function error(err) {
+        coordDisplay.textContent = "Unable to fetch location.";
+        statusDisplay.textContent = "❌ Location access is required to cast vote.";
+        voteButtons.forEach(btn => btn.disabled = true);
+    }
+</script>
+</body>
+</html>

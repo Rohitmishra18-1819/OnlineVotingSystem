@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <title>Online Voting System</title>
+    <style>
+        /* Reset and basic styles */
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Arial', sans-serif; }
+        body {
+            background: linear-gradient(to right, #4facfe, #00f2fe);
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: #fff;
+        }
+        .container {
+            text-align: center;
+            background-color: rgba(0,0,0,0.4);
+            padding: 50px;
+            border-radius: 15px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.5);
+        }
+        h1 {
+            font-size: 3em;
+            margin-bottom: 30px;
+            text-shadow: 2px 2px 5px #000;
+        }
+        .buttons {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+        }
+        .btn {
+            padding: 15px 30px;
+            font-size: 1.2em;
+            border-radius: 50px;
+            border: none;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-decoration: none;
+            color: #fff;
+        }
+        .btn-login {
+            background: #ff416c;
+            background: linear-gradient(to right, #ff4b2b, #ff416c);
+        }
+        .btn-login:hover {
+            transform: scale(1.1);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+        }
+        .btn-register {
+            background: #1fa2ff;
+            background: linear-gradient(to right, #12d8fa, #1fa2ff);
+        }
+        .btn-register:hover {
+            transform: scale(1.1);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+        }
+        @media (max-width: 600px){
+            h1 { font-size: 2em; }
+            .btn { padding: 12px 20px; font-size: 1em; }
+            .buttons { flex-direction: column; gap: 15px; }
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <h1>Welcome to Online Voting System</h1>
+    <div class="buttons">
+        <a class="btn btn-login" href="/login">Login</a>
+        <a class="btn btn-register" href="/register">Register</a>
+    </div>
+</div>
+</body>
+</html>

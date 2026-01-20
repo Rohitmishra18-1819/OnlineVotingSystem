@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <title>Election Results</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #f0f4f8;
+            margin: 0;
+            padding: 0;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            min-height: 100vh;
+        }
+        .container {
+            width: 90%;
+            max-width: 900px;
+            margin-top: 50px;
+            background: #fff;
+            border-radius: 15px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+            padding: 30px;
+        }
+        h2 {
+            text-align: center;
+            color: #5563DE;
+            margin-bottom: 20px;
+        }
+        p.message {
+            text-align: center;
+            font-size: 16px;
+            color: #e74c3c;
+            font-weight: bold;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+        table th, table td {
+            padding: 12px 15px;
+            border: 1px solid #ddd;
+            text-align: center;
+        }
+        table th {
+            background-color: #5563DE;
+            color: #fff;
+            font-size: 16px;
+        }
+        table tr:nth-child(even) {
+            background-color: #f9f9f9;
+        }
+        table tr:hover {
+            background-color: #e3e9ff;
+        }
+        .winner {
+            text-align: center;
+            margin-top: 25px;
+            font-size: 18px;
+            color: #2c3e50;
+            font-weight: bold;
+        }
+        .winner span {
+            color: #5563DE;
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <h2>Election Results</h2>
+
+    <!-- Message if voting not ended -->
+    <p class="message" th:if="${message != null}" th:text="${message}"></p>
+
+    <!-- Table of candidates -->
+    <table th:if="${candidates != null}">
+        <tr>
+            <th>Candidate</th>
+            <th>Party</th>
+            <th>Total Votes</th>
+        </tr>
+        <tr th:each="c : ${candidates}">
+            <td th:text="${c.candidateName}"></td>
+            <td th:text="${c.party}"></td>
+            <td th:text="${c.totalVotes}"></td>
+        </tr>
+    </table>
+
+    <!-- Winner details -->
+    <div class="winner" th:if="${winner != null}">
+        Winner: <span th:text="${winner.candidateName}"></span>
+        (Party: <span th:text="${winner.party}"></span>, Votes: <span th:text="${winner.totalVotes}"></span>)
+    </div>
+</div>
+</body>
+</html>
